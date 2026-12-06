@@ -7,6 +7,9 @@ const rules = (path: string, text: string) => findViolations(path, text).map((v)
 const REAL_EMAIL = ['dana', 'acme.io'].join('@')
 const REAL_HOST = ['acme-gateway', 'vercel.app'].join('.')
 const X_HOST = ['x', 'vercel.app'].join('.')
+const REAL_BASE = ['app', 'k3Jd9QpL2mX7vT'].join('')
+const REAL_PATH = ['', 'Users', 'dana', 'Development'].join('/')
+const REAL_PHONE = ['+972', '54', '123', '4567'].join('-')
 
 describe('hygiene check', () => {
   it('example-emails-only', () => {
@@ -19,6 +22,26 @@ describe('hygiene check', () => {
     expect(rules('a.md', 'https://your-project.vercel.app/api/webhook')).toEqual([])
     expect(rules('a.test.ts', `https://${X_HOST}/api/webhook`)).toEqual([])
     expect(rules('a.ts', `https://${X_HOST}/api/webhook`)).toEqual(['placeholder-vercel-url'])
+  })
+  it('placeholder-airtable-ids', () => {
+    expect(rules('a.md', `base ${REAL_BASE}`)).toEqual(['placeholder-airtable-ids'])
+    expect(rules('a.test.ts', `const b = '${REAL_BASE}'`)).toEqual(['placeholder-airtable-ids'])
+    for (const id of ['appXXXXXXXXXXXXXX', 'appAbCdEfGhIjKlMn', 'recZzZzZzZzZzZzZz', 'wspXXXXXXXXXXXXXX', 'tbl123', 'appshort'])
+      expect(rules('a.md', id), id).toEqual([])
+  })
+  it('no-local-paths', () => {
+    expect(rules('a.md', `cd ${REAL_PATH}/x`)).toEqual(['no-local-paths'])
+    expect(rules('a.md', `cd ${['', 'home', 'runner'].join('/')}/work`)).toEqual(['no-local-paths'])
+    expect(rules('a.md', 'cd ~/Development/x or /usr/local/bin')).toEqual([])
+  })
+  it('no-phone-numbers', () => {
+    expect(rules('a.md', `call ${REAL_PHONE}`)).toEqual(['no-phone-numbers'])
+    expect(rules('a.md', 'at 2026-12-06T12:58:01Z, 1920x1080, v8.30.1')).toEqual([])
+  })
+  it('no-secret-files: only the env template may be tracked', () => {
+    for (const path of ['.env', '.env.local', 'config/.env.production', '.vercel/project.json', 'key.pem', 'id_rsa'])
+      expect(rules(path, ''), path).toEqual(['no-secret-files'])
+    expect(rules('.env.example', '')).toEqual([])
   })
   it('reports line numbers and skips only the lockfile and LICENSE', () => {
     expect(findViolations('a.md', `ok\nmail ${REAL_EMAIL}`)).toEqual([{ line: 2, rule: 'example-emails-only' }])
