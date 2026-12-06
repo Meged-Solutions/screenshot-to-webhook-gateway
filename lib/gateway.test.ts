@@ -84,6 +84,18 @@ describe('POST /api/webhook', () => {
     const res = await POST(new Request('http://x', { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tokenFor().token}` }, body: '{' }))
     expect(res.status).toBe(400)
   })
+  it('lists a dropped video as skipped, after the fields the destination refused', async () => {
+    deliver.mockResolvedValue({ id: 'rec1', skipped: ['Tag'] })
+    const fd = new FormData()
+    fd.set('note', 'hi')
+    fd.set('hasVideo', 'true')
+    fd.set('videoAttached', 'true')
+    fd.set('video', new File([Buffer.from('mp4')], 'recording.mp4', { type: 'video/mp4' }))
+    const res = await POST(new Request('http://x/api/webhook', { method: 'POST', headers: { authorization: `Bearer ${tokenFor().token}` }, body: fd }))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ ok: true, id: 'rec1', skipped: ['Tag', 'video'] })
+    expect(deliver).toHaveBeenCalledWith({ fields: { note: 'hi' }, image: undefined }, 'd1', process.env)
+  })
   it('answers 502 with the id when part of the report was saved', async () => {
     deliver.mockRejectedValue(new DeliveryError('upload failed', 'rec1'))
     const res = await post(tokenFor().token)

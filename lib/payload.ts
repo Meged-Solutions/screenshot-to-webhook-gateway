@@ -4,10 +4,26 @@
  * plus one image.
  */
 export type Image = { base64: string; mimeType: string; fileName: string }
-export type ParsedPayload = { fields: Record<string, unknown>; image: Image | undefined }
+/** `skipped` names report parts the gateway received but never delivers. */
+export type ParsedPayload = { fields: Record<string, unknown>; image: Image | undefined; skipped: string[] }
 
-/** Keys that carry the image itself; never written as plain fields. */
-const IMAGE_KEYS = new Set(['image', 'imageBase64', 'imageMimeType', 'imageFileName'])
+/**
+ * Keys never written as plain fields: the image itself, and the screen
+ * recording details the extension adds from 3.0.0. No connector delivers the
+ * video, so its details would only claim a file that never arrives.
+ */
+const DROPPED_KEYS = new Set([
+  'image',
+  'imageBase64',
+  'imageMimeType',
+  'imageFileName',
+  'hasVideo',
+  'videoAttached',
+  'videoMimeType',
+  'videoFileName',
+  'videoDurationSec',
+  'videoBytes',
+])
 
 export class PayloadError extends Error {}
 
@@ -37,8 +53,8 @@ function imageFromJson(json: Record<string, unknown>): Image | undefined {
   return typeof image === 'string' ? imageFromDataUrl(image) : undefined
 }
 
-function withoutImageKeys(entries: Iterable<[string, unknown]>): Record<string, unknown> {
-  return Object.fromEntries([...entries].filter(([key]) => !IMAGE_KEYS.has(key)))
+function withoutDroppedKeys(entries: Iterable<[string, unknown]>): Record<string, unknown> {
+  return Object.fromEntries([...entries].filter(([key]) => !DROPPED_KEYS.has(key)))
 }
 
 /**
@@ -126,7 +142,9 @@ async function parseBody(request: Request): Promise<ParsedPayload> {
             fileName: file.name || 'screenshot.png',
           }
         : imageFromJson(Object.fromEntries(textEntries))
-    return { fields: withoutImageKeys(textEntries), image }
+    // A screen recording arrives as a `video` file part; it is read no further.
+    const skipped = form.get('video') instanceof File ? ['video'] : []
+    return { fields: withoutDroppedKeys(textEntries), image, skipped }
   }
 
   if (contentType.startsWith('application/json')) {
@@ -137,7 +155,8 @@ async function parseBody(request: Request): Promise<ParsedPayload> {
       throw new PayloadError('JSON body must be an object')
     }
     const record = json as Record<string, unknown>
-    return { fields: withoutImageKeys(Object.entries(record)), image: imageFromJson(record) }
+    // JSON never carries the video file, only its details, so nothing is skipped.
+    return { fields: withoutDroppedKeys(Object.entries(record)), image: imageFromJson(record), skipped: [] }
   }
 
   throw new PayloadError('Unsupported Content-Type: use application/json or multipart/form-data')

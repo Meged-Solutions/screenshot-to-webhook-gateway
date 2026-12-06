@@ -33,4 +33,4 @@ Every GitHub call times out after 15 seconds and does not follow redirects.
 
 ## Screenshots
 
-The GitHub REST API has no endpoint for issue attachments, so the screenshot is not sent. The issue says so, and `image` is listed in `skipped`. The connector never commits images to the repository. If you need screenshots, use the Airtable connector, or send reports to an automation tool such as n8n that stores the image and then opens the issue.
+The GitHub REST API has no endpoint for issue attachments, so the screenshot is not sent. The issue says so, and `image` is listed in `skipped`. The connector never commits images to the repository. If you need screenshots, use the Airtable connector, or send reports to an automation tool such as n8n that stores the image and then opens the issue. Screen recordings from the extension's 3.0.0 are not sent either (see [the payload docs](../../docs/payload.md#video)).

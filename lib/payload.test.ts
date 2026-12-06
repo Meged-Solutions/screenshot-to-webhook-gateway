@@ -16,6 +16,15 @@ const report = {
   browser: 'Chrome',
 }
 
+const VIDEO_FIELDS = {
+  hasVideo: 'true',
+  videoAttached: 'true',
+  videoMimeType: 'video/mp4;codecs=avc1,mp4a.40.2',
+  videoFileName: 'recording.mp4',
+  videoDurationSec: '42',
+  videoBytes: '3',
+}
+
 describe('payload parsing', () => {
   const json = (body: Record<string, unknown>, headers: Record<string, string> = {}) =>
     parsePayload(new Request('http://x', { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) }))
@@ -53,6 +62,23 @@ describe('payload parsing', () => {
     const p = await parsePayload(new Request('http://x', { method: 'POST', body: fd }))
     expect(p.image?.base64).toBe(PNG)
     expect(p.fields).toEqual({ note: 'hi', pins: report.pins })
+  })
+  it('drops a 3.0.0 video part and its detail fields, and lists video as skipped', async () => {
+    const fd = new FormData()
+    fd.set('image', new File([Buffer.from(PNG, 'base64')], 'screenshot.png', { type: 'image/png' }))
+    fd.set('video', new File([Buffer.from('mp4')], 'recording.mp4', { type: 'video/mp4' }))
+    fd.set('note', 'hi')
+    fd.set('version', '1')
+    for (const [k, v] of Object.entries(VIDEO_FIELDS)) fd.set(k, v)
+    const p = await parsePayload(new Request('http://x', { method: 'POST', body: fd }))
+    expect(p.fields).toEqual({ note: 'hi', version: 1 })
+    expect(p.skipped).toEqual(['video'])
+  })
+  it('drops video detail fields without a video part, skipping nothing', async () => {
+    const p = await json({ note: 'hi', hasVideo: true, videoAttached: false, videoMimeType: 'video/mp4', videoFileName: 'recording.mp4', videoDurationSec: 42, videoBytes: 1000 })
+    expect(p.fields).toEqual({ note: 'hi' })
+    expect(p.skipped).toEqual([])
+    expect((await json(report)).skipped).toEqual([])
   })
   it('keeps a tag to one clean line and drops values that are not text', async () => {
     const tagOf = async (tag: unknown) =>

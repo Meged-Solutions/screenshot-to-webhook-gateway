@@ -70,11 +70,14 @@ export const airtable: Connector = {
     } catch (err) {
       throw new DeliveryError(`Airtable refused the record: ${(err as Error).message}`)
     }
+    // Once the record exists the report counts as delivered: a failure here
+    // must not answer 5xx, or the extension resends it and creates a duplicate.
     if (report.image) {
       try {
         await uploadScreenshot(pat, baseId, created.recordId, report.image)
       } catch (err) {
-        throw new DeliveryError((err as Error).message, created.recordId)
+        console.warn(`[airtable] ${created.recordId} saved without its screenshot: ${(err as Error).message}`)
+        return { id: created.recordId, skipped: [...created.skipped, 'image'] }
       }
     }
     return { id: created.recordId, skipped: created.skipped }

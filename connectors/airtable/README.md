@@ -1,6 +1,6 @@
 # Airtable connector
 
-Each destination is one Airtable base with a Tickets table. Each report becomes one record with Status "New", and the screenshot is uploaded into its Screenshot field.
+Each destination is one Airtable base with a Tickets table. Each report becomes one record with Status "New", and the screenshot is uploaded into its Screenshot field. If that upload fails, the record is kept, the answer is still 200, and `image` is listed in `skipped`, so the extension never resends the report and creates a duplicate. Screen recordings from the extension's 3.0.0 are not stored (see [the payload docs](../../docs/payload.md#video)).
 
 ## Credentials
 

@@ -46,7 +46,9 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const { id, skipped } = await connector.deliver({ fields: payload.fields, image: payload.image }, ref, process.env)
+    const delivered = await connector.deliver({ fields: payload.fields, image: payload.image }, ref, process.env)
+    const { id } = delivered
+    const skipped = [...delivered.skipped, ...payload.skipped]
     if (skipped.length) console.warn(`${tag} ${id} saved without fields the destination refused: ${skipped.join(', ')}`)
     return json(200, { ok: true, id, ...(skipped.length && { skipped }) })
   } catch (err) {
