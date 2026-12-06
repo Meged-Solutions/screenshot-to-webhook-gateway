@@ -24,7 +24,7 @@ Check the service's current API docs. Don't rely on memory for endpoints or auth
 1. Copy `connectors/_template` to `connectors/<id>/`. The id is lowercase, such as `notion` or `google-sheets`.
 2. Register it in `connectors/index.ts`, and export `contractSample` from its `index.ts`.
 3. Run `npx vitest run connectors`. The shared contract tests now run for it: make them pass first.
-4. In `connectors/<id>/index.test.ts`, write a failing test for each behavior with `fetch` stubbed (`vi.stubGlobal('fetch', ...)`): what `deliver` sends, how refused fields end up in `skipped`, `DeliveryError` when the service refuses, and `DeliveryError` with the id when the record was saved but the image failed. Then implement.
+4. In `connectors/<id>/index.test.ts`, write a failing test for each behavior with `fetch` stubbed (`vi.stubGlobal('fetch', ...)`): what `deliver` sends, how refused fields end up in `skipped`, `DeliveryError` when the service refuses, and a normal return with `image` in `skipped` when the record was saved but the image failed. Once anything is saved, never throw: the extension resends a report on a 5xx answer, which would create a duplicate. Then implement.
 5. Rules for `deliver`: call `requireEnv` before any network call; never log credentials or full report contents; a field the service refuses must not sink the whole report when the service lets you retry without it.
 6. If it has a provisioner, keep it idempotent: re-running with the same name reuses what this connector created and never adopts something it didn't.
 

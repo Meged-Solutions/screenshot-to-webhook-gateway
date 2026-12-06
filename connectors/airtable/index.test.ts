@@ -44,12 +44,10 @@ describe('airtable deliver', () => {
     await expect(airtable.deliver({ fields: { note: 'x' } }, BASE, env)).rejects.toBeInstanceOf(DeliveryError)
   })
 
-  it('throws DeliveryError carrying the record id when the upload fails', async () => {
+  it('keeps the saved record and lists image as skipped when the upload fails, so the extension never resends it', async () => {
     vi.stubGlobal('fetch', async (url: string) =>
       url.startsWith('https://api.airtable.com') ? Response.json({ records: [{ id: 'recNew' }] }) : new Response('too big', { status: 413 }),
     )
-    const err = await airtable.deliver({ fields: { note: 'x' }, image }, BASE, env).catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(DeliveryError)
-    expect((err as DeliveryError).id).toBe('recNew')
+    expect(await airtable.deliver({ fields: { note: 'x' }, image }, BASE, env)).toEqual({ id: 'recNew', skipped: ['image'] })
   })
 })
