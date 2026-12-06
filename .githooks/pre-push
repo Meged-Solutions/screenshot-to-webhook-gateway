@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+# Runs before every git push: the push is the moment content becomes public.
+# The same checks run in CI, but by then the commits are already on GitHub.
+npm run --silent check:hygiene
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --redact --exit-code 1 --no-banner .
+else
+  echo "pre-push: gitleaks is not installed, so the secret scan was skipped (macOS: brew install gitleaks)." >&2
+fi

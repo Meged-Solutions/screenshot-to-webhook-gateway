@@ -23,7 +23,8 @@ docs/payload.md         the request format
 npm run setup            # first run: creates .env.local, generates the signing secret, reports what is missing
 npm test                 # vitest, no network
 npm run typecheck
-npm run check:hygiene    # banned strings: real emails and real vercel.app URLs
+npm run check:hygiene    # banned content: real emails, vercel.app URLs, Airtable ids, home paths, phones, secret files
+git config core.hooksPath .githooks   # once per clone: run the hygiene check and gitleaks before every push
 npm run dev              # vercel dev
 npm run provision -- --connector <id> (--name "<name>" | --ref <id> | --list | --upgrade)
 npm run sync-vercel-env  # push gateway env vars from .env.local to Vercel production
@@ -37,7 +38,7 @@ npm run sync-vercel-env  # push gateway env vars from .env.local to Vercel produ
 ## Rules
 
 - **Secrets:** never ask the user to paste a token, personal access token or signing secret into the chat, and never print one. The user types secrets into `.env.local` themselves. Read `.env.local` only through `npm run setup`, which reports set or missing without values. Commands that print a bearer token (`npm run provision` without `--list` or `--upgrade`) are run by the user in their own terminal, not by you, so the token never enters the AI session.
-- **No personal data in files:** config comes from env vars or CLI flags, with no fallback values. Docs and tests use `example.com`, `your-project.vercel.app` and made-up ids. `npm run check:hygiene` must pass.
+- **No personal data in files:** config comes from env vars or CLI flags, with no fallback values. Docs and tests use `example.com`, `your-project.vercel.app` and made-up ids (Airtable ids all `X` or alternating case, such as `appAbCdEfGhIjKlMn`). `npm run check:hygiene` must pass; the pre-push hook in `.githooks/` runs it too (turn it on with `git config core.hooksPath .githooks`). Never bypass the hook with `--no-verify`.
 - **Naming:** the extension is "Screenshot to Webhook - Annotate & Send", or "the extension" for short.
 - **Tests first:** add or change a test, watch it fail, then change the code. Tests stub `fetch` and never call real services.
 - **Before you finish:** `npm run typecheck && npm test && npm run check:hygiene`.
